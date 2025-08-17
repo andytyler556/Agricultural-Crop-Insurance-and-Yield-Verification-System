@@ -9,9 +9,6 @@
 
 A revolutionary AgriTech solution that combines parametric insurance with blockchain technology to provide fast, transparent, and automated crop insurance. Built on the Stacks blockchain with Clarity smart contracts and sBTC settlement, this system eliminates traditional loss assessments and provides instant liquidity to farmers when needed most.
 
-<!-- Add project banner/hero image here -->
-![Project Banner](docs/images/banner.png)
-
 ---
 
 ## 🚀 Tech Stack
@@ -300,22 +297,19 @@ copies or substantial portions of the Software.
 
 ### Get Help
 
-- 📖 **Documentation**: [docs.your-project.com](https://docs.your-project.com)
-- 💬 **Community Discord**: [Join our Discord](https://discord.gg/your-discord)
-- 🐛 **Bug Reports**: [GitHub Issues](https://github.com/your-username/Agricultural-Crop-Insurance-and-Yield-Verification-System/issues)
-- 📧 **Email**: [contact@your-project.com](mailto:contact@your-project.com)
+- 📧 **Email**: [contact@your-project.com](mailto:officialandytyler@gmail.com)
 
 ### Project Maintainer
 
 **officialandytyler** - Project Owner  
 - GitHub: [@officialandytyler](https://github.com/officialandytyler)
-- Email: [andy@your-project.com](mailto:andy@your-project.com)
+- Email: [officialandytyler@gmail.com](mailto:officialandytyler@gmail.com)
 
 ---
 
 <div align="center">
 
-**Built with ❤️ for farmers worldwide**
+
 
 *Empowering agricultural communities through blockchain technology and parametric insurance*
 
