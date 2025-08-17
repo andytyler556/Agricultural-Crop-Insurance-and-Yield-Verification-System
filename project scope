@@ -1,0 +1,297 @@
+# Product Requirements Document (PRD)
+
+**Project:** Agricultural Crop Insurance and Yield Verification System  
+**Sector:** Insurance / AgriTech  
+**Platform:** Stacks blockchain (Clarity smart contracts, sBTC settlement)  
+**Version:** 1.0  
+**Date:** 8/17/2025  
+**Owner:** officialandytyler 
+**Status:**   
+
+---
+
+## 1. Executive Summary
+
+This product provides parametric crop insurance that pays out automatically when agreed weather metrics cross predefined thresholds. By replacing post-loss assessments with trusted oracle data and on-chain evaluation, it delivers fast liquidity to farmers, cuts administrative overhead, and reduces disputes. Policies are codified in Clarity with auditable triggers, premiums paid in sBTC (or an optional USD stablecoin), and payouts executed directly to beneficiary wallets. An optional yield-verification add-on uses remote-sensing indices to refine protection and reduce basis risk.
+
+---
+
+## 2. Goals & Key Performance Indicators
+
+- **Payout speed:** 95% of eligible events settled within 1 hour of oracle finalization  
+- **Administrative efficiency:** 40–60% lower loss-adjustment expense vs. traditional indemnity products  
+- **Coverage reach:** 10,000 policies in the first full season across initial regions/crops  
+- **Basis risk:** ≤15% historical backtest mismatch between triggers and observed yields  
+- **Capital efficiency:** ≥70% utilization of underwriting capital with solvency ratio above target  
+- **User satisfaction:** ≥80% renewal intent and ≥60 NPS among farmer policyholders  
+
+---
+
+## 3. Scope
+
+**In scope:**  
+- Parametric crop covers  
+- Policy lifecycle on-chain  
+- Oracle ingestion and aggregation  
+- Automated payouts in sBTC or USD-pegged stablecoin  
+- Farmer and operator applications  
+- Reinsurer/liquidity vaults  
+- Monitoring, dashboards, and audits  
+
+**Out of scope (v1):**  
+- Multiperil indemnity assessments  
+- Fiat off-ramps  
+- Cross-chain policy purchase  
+- Complex derivatives beyond catastrophe swaps  
+- Multicurrency hedging beyond sBTC and one USD stablecoin  
+
+**Geographic focus:**  
+Initial pilot regions and crops to be confirmed with distribution partners; templates localized to agro-climatic zones.
+
+---
+
+## 4. Users & Use Cases
+
+### 4.1 User Roles
+
+- **Farmer:** Purchases coverage, monitors triggers, receives payouts  
+- **Aggregator / Cooperative:** Buys group policies, manages enrollments, assists with KYC  
+- **Underwriter / Carrier:** Defines templates, pricing, capacity, and underwriting rules  
+- **Reinsurer / Liquidity Provider:** Supplies capital via pooled vaults; shares premiums and losses  
+- **Oracle Operator:** Publishes signed weather/vegetation data per SLA  
+- **Regulator / Auditor:** Reviews solvency, consumer protection, and trigger transparency  
+
+### 4.2 Core Use Cases
+
+- **Drought cover:** Payout when cumulative rainfall in a grid cell falls below threshold during a defined window  
+- **Excess rain / flood cover:** Payout when rainfall exceeds upper threshold over a short interval  
+- **Heat stress cover:** Payout when max temperature or growing degree days exceed limits consecutively  
+- **Yield-verification top-up:** Optional NDVI/EVI shortfall trigger during key growth stages  
+
+---
+
+## 5. Functional Requirements
+
+### 5.1 Policy Lifecycle
+
+1. **Quote**  
+   - Inputs: Crop, season dates, farm location, coverage band, sum insured, payout asset, beneficiary wallet  
+   - Outputs: Premium, trigger definition, payout formula, policy ID, price lock duration  
+
+2. **Purchase & Activation**  
+   - Premium paid upfront in sBTC or USD-pegged token on Stacks  
+   - Activation gate: Oracle coverage and capacity check per zone  
+
+3. **Monitoring**  
+   - Dashboard: Live view of observed metrics vs. thresholds, oracle latency, projected payout band  
+   - Notifications: Alerts for window open/close, threshold warnings, settlement events  
+
+4. **Trigger Evaluation & Payout**  
+   - OracleBridge aggregates and finalizes data per schedule  
+   - PayoutEngine computes payout deterministically and transfers funds to beneficiary  
+
+5. **Dispute & Correction Window**  
+   - 24–72 hour pre-finalization window for provider corrections  
+   - All submissions and corrections signed and auditable  
+
+6. **Expiry & Renewal**  
+   - Policy moves to Expired state after coverage window  
+   - Renewal offer: Updated pricing and templates based on performance  
+
+### 5.2 Product Design Parameters
+
+- **Coverage templates:** Rainfall deficit, excess rainfall, temperature extremes, multi-factor (rainfall+NDVI)  
+- **Coverage zones:** Grid cells (e.g., 5–10 km) or admin boundaries aligned to oracle feeds  
+- **Payout assets:** Default sBTC; optional USD-pegged stablecoin  
+- **Limits & deductibles:** Sum insured cap per policy; optional corridor structure  
+- **Group policies:** Aggregators bind members to a master policy with individual beneficiary wallets  
+
+### 5.3 Pricing & Payouts
+
+- **Premium pricing:** Based on historical trigger distributions, basis-risk adjustment, expense load, target loss ratio  
+- **Smooth payout curve:** Linear or piecewise-linear, capped at sum insured  
+
+#### Example Drought Payout Formula
+
+
+
+\[
+\text{payout} =
+\begin{cases}
+0, & R_{\text{obs}} \ge R_{\text{thr}} \\
+S \cdot \dfrac{R_{\text{thr}} - R_{\text{obs}}}{R_{\text{thr}} - R_{\text{floor}}}, & R_{\text{floor}} < R_{\text{obs}} < R_{\text{thr}} \\
+S, & R_{\text{obs}} \le R_{\text{floor}}
+\end{cases}
+\]
+
+
+
+- \(R_{\text{obs}}\): Observed rainfall  
+- \(R_{\text{thr}}\): Trigger threshold  
+- \(R_{\text{floor}}\): Full-payout floor  
+- \(S\): Sum insured  
+
+---
+
+## 6. Non-Functional Requirements
+
+- **Performance:** Trigger settlement ≤ 5 minutes after oracle finalization; API P95 latency ≤ 300 ms  
+- **Availability:** 99.9% uptime for smart contracts and APIs; oracle quorum ≥ 99% availability  
+- **Security:** Independent audits; formal verification of payout engine; bug bounty; least-privilege admin  
+- **Privacy:** Minimal PII; consented geolocation; encryption at rest off-chain; masked addresses in UI when needed  
+- **Usability:** Mobile-first, low-bandwidth; multilingual support; offline receipts; USSD/WhatsApp fallback  
+- **Compliance:** Risk-based KYC/AML; clear consumer disclosures; cooling-off periods by jurisdiction  
+- **Observability:** On-chain events, oracle SLO dashboards, vault utilization and solvency metrics  
+
+---
+
+## 7. Technical Architecture
+
+### 7.1 Core Components
+
+- **PolicyFactory (Clarity):** Creates policies from templates; enforces bounds and pricing hashes  
+- **PolicyRegistry:** Stores policy metadata, state transitions, and events  
+- **OracleBridge:** Aggregates signed metric submissions; finalizes on-chain  
+- **PayoutEngine:** Computes payouts per template; executes token transfers with post-conditions  
+- **CapitalVault:** Holds underwriting capital; accrues premiums; enforces payout caps; manages tranches  
+- **Governance:** Multisig/DAO for operator lists, risk parameters, emergency pause  
+
+### 7.2 Off-Chain Services
+
+- **Pricing Calculator:** Quotes premiums; generates terms hash  
+- **Operator Console:** Oracle management, risk monitoring, reconciliation  
+- **Farmer App:** Quote, purchase, monitor, export receipts; localization and accessibility  
+
+### 7.3 Assets & Settlement
+
+- **sBTC support:** Premiums/payouts in sBTC; integrated with Clarity post-conditions  
+- **Stablecoin option:** Single USD-pegged token for volatility mitigation  
+- **Treasury controls:** Vault rate limits, tranche waterfalls, auto-reinsurance attachments  
+
+### 7.4 Gas & Fees
+
+- **Transaction fees:** Subsidized for eligible farmers via allowlist; batched evaluations  
+- **Throughput management:** Staggered oracle submission schedules; fixed finalization intervals  
+
+---
+
+## 8. Oracle Network Design
+
+- **Providers:** ≥ 3 independent sources per metric/zone; median aggregation with outlier rejection  
+- **Aggregation & Finalization:** On-chain deterministic median; time-lagged finalization; late data rejected  
+- **SLA & Bonds:** Provider performance bonds slashed for missed SLOs; public performance history  
+- **Fallbacks:** Last-resort providers or policy-defined deferment if quorum fails  
+
+---
+
+## 9. Data Models
+
+| Entity           | Key Fields                                                         | Notes                                       |
+|------------------|--------------------------------------------------------------------|---------------------------------------------|
+| Policy           | policyId, owner, beneficiary, templateId, zoneId, dates, params…   | Immutable post-purchase                     |
+| Oracle Datum     | zoneId, metric, periodStart, periodEnd, value, signatures, final  | Aggregated & finalized on-chain             |
+| Capital Position | vaultId, trancheId, capacity, utilization, premiumShare, lossShare | Supports senior/mezz/junior tranches        |
+
+---
+
+## 10. Key Flows
+
+### 10.1 Policy Purchase
+
+1. Client requests quote → pricing service returns premium & terms hash  
+2. User approves transfer and pays premium to CapitalVault  
+3. PolicyFactory mints policy with parameters and binds oracle feed IDs  
+4. Upon receipt, policy state transitions to **Active**
+
+### 10.2 Trigger Evaluation & Payout
+
+1. Oracle operators submit signed values for each zone/period  
+2. OracleBridge aggregates to quorum and finalizes values  
+3. PayoutEngine computes payout and locks funds  
+4. CapitalVault transfers asset to beneficiary; policy marked **Paid**
+
+### 10.3 Dispute Window
+
+- Corrections allowed only from whitelisted operators within 24–72 h window  
+- Once finalized, payouts are non-discretionary and immutable  
+
+---
+
+## 11. Risk, Compliance & Operations
+
+- **Basis Risk Management:** Backtest triggers; multi-factor templates; farmer education on residual risk  
+- **Oracle Risk Controls:** Quorum, bonds, slashing, transparent performance metrics  
+- **Liquidity & Solvency:** Tranche-based vaults, utilization triggers, auto-reinsurance lines  
+- **Smart Contract Risk:** Audits, formal verification, phased rollouts, sale-pause without blocking owed payouts  
+- **Regulatory Compliance:** MGA/carrier partnerships, clear disclosures, jurisdictional cooling-off  
+- **Fraud Prevention:** Geofencing, overlapping policy limits, anomaly detection, aggregator attestations  
+- **Operations:** Runbooks for incidents, time-boxed correction windows, reconciliation reports, postmortems  
+
+---
+
+## 12. Delivery Plan & Testing
+
+### 12.1 Phased Rollout
+
+- **Phase 0 – Sandbox (4–6 weeks):**  
+  - Contract MVP on testnet, oracle dry runs, pricing calibration, basic farmer app  
+  - Exit: End-to-end test payouts, audit findings triaged, oracle quorum stable  
+
+- **Phase 1 – Pilot (8–12 weeks):**  
+  - Stable contracts v1, bilingual farmer app, aggregator onboarding, real payouts if triggered  
+  - Target: 500–1,000 policies across 2 zones & 1–2 crops  
+
+- **Phase 2 – Scale-Up (next season):**  
+  - CapitalVault tranching, reinsurer integration, multi-metric templates, governance module  
+  - Target: 10,000+ policies, 3+ crops, expanded oracle coverage  
+
+### 12.2 Testing Strategy
+
+- Unit tests: State transitions, boundary conditions, payout math  
+- Property tests: Monotonicity, capped payouts, non-negativity  
+- Backtesting: Historical weather replay for trigger frequency and loss distribution  
+- Chaos drills: Oracle outages, data anomalies, delayed finalization  
+- Security: Static analysis, external audits, bug bounty pre-pilot  
+
+### 12.3 Acceptance Criteria
+
+- Deterministic payouts matching spec given finalized data  
+- Safety invariants: No over-payouts, vault caps enforced, no unauthorized transfers  
+- Usability: Purchase time < 3 minutes on mid-range Android; clear trigger/payout display; offline receipts  
+- Observability: Complete logs for policy lifecycle, oracle submissions, finalizations, payouts  
+
+---
+
+## 13. Open Questions & Assumptions
+
+- Which regions & crops to prioritize in season 1?  
+- Default settlement asset: sBTC vs. USD stablecoin?  
+- Preferred oracle partners: national agencies or commercial providers?  
+- Finalization lag & correction window duration?  
+- Distribution channels: direct to farmers vs. cooperatives/agents?  
+- Regulatory posture: MGA partnership vs. direct licensing?  
+
+---
+
+## 14. Appendices
+
+### 14.1 Example Policy Templates
+
+- **Rainfall deficit:** Cumulative mm rainfall over planting + 60 days; thresholds \(R_{\text{thr}}\) & \(R_{\text{floor}}\); linear payout  
+- **Excess rainfall:** Rolling 5-day mm total ≥ upper threshold during harvest; step or linear banded payout  
+- **NDVI shortfall add-on:** NDVI anomaly vs. 5-year median; anomaly below band for ≥ 2 observations; top-up capped at 25–40%  
+
+### 14.2 Example Oracle Datum Schema
+
+```json
+{
+  "zoneId": "GRID_10KM_9.062E_7.496N",
+  "metric": "RAINFALL_MM",
+  "periodStart": 1712016000,
+  "periodEnd": 1712620800,
+  "value": 42.7,
+  "providersUsed": ["provA","provB","provC"],
+  "confidence": 0.93,
+  "signatures": ["0x...", "0x...", "0x..."],
+  "finalized": true
+}
